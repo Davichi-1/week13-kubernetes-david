@@ -1,0 +1,5 @@
+NAME     READY   UP-TO-DATE   AVAILABLE   AGE
+lw-web   2/2     2            2           4m47s
+NAME                      READY   STATUS    RESTARTS   AGE     IP           NODE                      NOMINATED NODE   READINESS GATES
+lw-web-6c685d4b45-fbkqb   1/1     Running   0          6s      10.244.0.6   lw-week13-control-plane   <none>           <none>
+lw-web-6c685d4b45-p2kj7   1/1     Running   0          4m47s   10.244.0.5   lw-week13-control-plane   <none>           <none>

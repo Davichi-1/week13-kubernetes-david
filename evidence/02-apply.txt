@@ -1,0 +1,4 @@
+deployment.apps/lw-web created
+service/lw-web created
+Waiting for deployment "lw-web" rollout to finish: 0 of 1 updated replicas are available...
+deployment "lw-web" successfully rolled out

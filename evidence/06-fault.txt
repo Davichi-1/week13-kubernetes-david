@@ -1,0 +1,5 @@
+service/lw-web patched
+{"app":"wrong-label"}
+wget: can't connect to remote host (10.96.220.185): Connection refused
+command terminated with exit code 1
+wget exit code: 1
