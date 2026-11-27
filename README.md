@@ -1,3 +1,5 @@
+cd ~/Desktop/week13-kubernetes-david
+cat > README.md <<'EOF'
 # Week 13 - Kubernetes: Deploy, Scale and Troubleshoot Nginx
 
 **Name:** David Chidera Tobias
@@ -31,22 +33,22 @@ In-cluster test and fault:
     kubectl apply -f service.yaml
 
 ## What a Deployment does and why 2 replicas
-A Deployment keeps the number of Pods I ask for running. It creates them through a ReplicaSet and replaces any that fail. I started with 1 replica, then scaled to 2 so that if one Pod dies the other still serves traffic and the load is shared.
+A Deployment is how I tell Kubernetes "keep this many copies of my app running". If a Pod crashes or gets deleted, the Deployment makes a new one by itself. I started with 1 replica to check the app worked, then scaled to 2. With 2 copies, if one stops, the other one still answers requests, and the traffic is shared between them.
 
 ## How the Service selector connects to the Pods
-The Service `lw-web` has a stable ClusterIP and DNS name. Its selector `app: lw-web` matches the Pod label `app: lw-web`. Kubernetes lists the IPs of the ready matching Pods in an EndpointSlice, and the Service sends traffic to those IPs.
+Pod IP addresses change whenever a Pod is replaced, so I can't depend on them. The Service gives one fixed address and name (`lw-web`). It finds my Pods by label: the Service selector `app: lw-web` matches the label `app: lw-web` on my Pods. Kubernetes keeps a list of the ready Pods that match (the EndpointSlice), and the Service sends traffic to those.
 
 ## Readiness probe and resources
-- **Readiness probe:** every 5 seconds (after a 3 second delay) Kubernetes sends an HTTP GET to `/` on port 80. A Pod only receives Service traffic while this succeeds.
-- **Requests** (100m CPU, 64Mi memory): the minimum the scheduler reserves for the container.
-- **Limits** (250m CPU, 128Mi memory): the maximum it may use. Above the CPU limit it is throttled; above the memory limit it is killed.
+- **Readiness probe:** every 5 seconds, Kubernetes opens `/` on port 80 of the container. If it answers, the Pod is "ready" and gets traffic. If not, it is left out until it answers.
+- **Request (100m CPU, 64Mi memory):** the minimum amount Kubernetes reserves for the container when deciding where to place it.
+- **Limit (250m CPU, 128Mi memory):** the most the container is allowed to use. Going over the CPU limit slows it down, and going over the memory limit gets it killed.
 
 ## Fault: symptom, diagnosis, cause, fix
-- **Symptom:** after changing the Service selector to `app: wrong-label`, the request from `lw-client` failed with `Connection refused` (exit code 1).
-- **Diagnosis:** `get pods --show-labels` showed both Pods still `1/1 Running` with `app=lw-web`. `describe service lw-web` showed `Selector: app=wrong-label` and empty `Endpoints`. The EndpointSlice showed `endpoints: null`.
-- **Root cause:** the selector matched no Pods, so the Service had no backends even though the Pods were healthy.
-- **Fix:** restored `app: lw-web` with `kubectl apply -f service.yaml`.
-- **Recovery:** endpoints returned (10.244.0.5 and 10.244.0.6), `wget` returned the Nginx page, and the Deployment was `2/2`.
+- **Symptom:** after I changed the Service selector to `app: wrong-label`, the request from my test Pod failed with `Connection refused`.
+- **Diagnosis:** the Pods were still `1/1 Running` with the label `app=lw-web`, so the app was fine. But `describe service lw-web` showed `Selector: app=wrong-label` and an empty `Endpoints` line, and the EndpointSlice had `endpoints: null`.
+- **Root cause:** the Service selector didn't match any Pod label, so the Service had nowhere to send traffic, even though the Pods were healthy.
+- **Fix:** I put `app: lw-web` back and ran `kubectl apply -f service.yaml`.
+- **Recovery:** the Service listed both Pod IPs again (10.244.0.5 and 10.244.0.6), `wget` returned the Nginx page, and the Deployment showed `2/2`.
 
 ## Other problems
 - On my first EC2 instance (about 1 GB RAM) cluster creation failed at the StorageClass step, and later the Deployment never created a Pod. I resized the instance to t3.medium, deleted the cluster with `kind delete cluster --name lw-week13`, recreated it, and everything worked.
@@ -64,3 +66,7 @@ The Service `lw-web` has a stable ClusterIP and DNS name. Its selector `app: lw-
 ## Cleanup
     kubectl delete namespace lw-week13
     kind delete cluster --name lw-week13
+EOF
+git add README.md && git commit -m "Reword README explanations" && git push
+git rev-parse HEAD
+cat evidence/01-context-and-node.txt
